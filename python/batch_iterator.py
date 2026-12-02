@@ -10,10 +10,17 @@ class Iterator(xgboost.DataIter):
     """A custom iterator for loading files in batches."""
 
     def __init__(
-        self, device: Literal["cpu", "cuda"], file_paths: List[Tuple[str, str]], metadata_path=None
+        self, device: Literal["cpu", "cuda"], file_paths: List[Tuple[str, str]], metadata_path=None,
+        omit_cols = None #List of features to omit from training data
     ) -> None:
         self.device = device
         self._file_paths = file_paths
+        if omit_cols is None:
+            self.omit_cols = ['category','y', 'weight', 'finalWeight', 'sum_genWeight', 
+                         'weight_nonorm', 'BDT_weight', 'BDT_cat_weight', 'BDT_era_weight', 
+                         'FatJet0_pt', 'FatJet0_msd',]
+        else:
+            self.omit_cols = omit_cols
         # self._file_paths = [os.path.join(data_dir, f) for f in os.listdir(data_dir) if f.endswith(".parquet")]
         self.metadata_path = metadata_path if metadata_path is not None else None
         if (self.metadata_path is not None) and (os.path.exists(self.metadata_path)):
@@ -44,20 +51,30 @@ class Iterator(xgboost.DataIter):
             #     w = abs(X['finalWeight'])
             
             # w = abs(X['finalWeight'])
-            w = abs(df['BDT_cat_weight'])*1e3
+            # w = abs(df['BDT_cat_weight'])*1e3
+            w = abs(df['BDT_weight'])*1e3
+
+            # 'BDT_weight'
             y = df['y']
             # w = X['BDT_cat_weight']*1e-3 #CHANGED!!!
             
             #ORIGINAL Version:
-            X = df.drop(['category','y', 'weight', 'finalWeight', 'sum_genWeight', 
-                         'weight_nonorm', 'BDT_weight', 'BDT_cat_weight', 'BDT_era_weight', 
-                         'FatJet0_pt', 'FatJet0_msd', #'BDT_Ncat_weight',#'MC_name'
-                         # 'Jet0_btagPNetB', 'Jet0_btagPNetCvB', 'Jet0_btagPNetCvL', 
-                         # 'Jet1_btagPNetB', 'Jet1_btagPNetCvB', 'Jet1_btagPNetCvL', 
-                         # 'Jet2_btagPNetB', 'Jet2_btagPNetCvB', 'Jet2_btagPNetCvL', 
-                         # 'Jet3_btagPNetB', 'Jet4_btagPNetCvB', 'Jet4_btagPNetCvL', 
-                         # 'FatJet1_ParTPXbbVsQCD', 'FatJet1_ParTPXccVsQCD', 'FatJet1_ParTPXbbXcc',
-                       ], axis=1)
+            X = df.drop(self.omit_cols,
+                       #  ['category','y', 'weight', 'finalWeight', 'sum_genWeight', 
+                       #   'weight_nonorm', 'BDT_weight', 'BDT_cat_weight', 'BDT_era_weight', 
+                       #   'FatJet0_pt', 'FatJet0_msd', #'BDT_Ncat_weight',#'MC_name'
+                       #   'Jet0_btagPNetQvG', 'Jet1_btagPNetQvG', 'Jet2_btagPNetQvG', 'Jet4_btagPNetQvG',
+                       #   #'FatJet1_ParTPQCD', 
+                       #   'FatJet1_ParTPXbb', 'FatJet1_ParTPXcc', 'FatJet1_ParTPXqq', 
+                       #   'FatJet1_ParTPXcs', 'FatJet1_ParTmassX2p', 'FatJet1_ParTPTopbWqq', 
+                       #   #'FatJet1_ParTPTopbWq',
+                       #   # 'Jet0_btagPNetB', 'Jet0_btagPNetCvB', 'Jet0_btagPNetCvL', 
+                       #   # 'Jet1_btagPNetB', 'Jet1_btagPNetCvB', 'Jet1_btagPNetCvL', 
+                       #   # 'Jet2_btagPNetB', 'Jet2_btagPNetCvB', 'Jet2_btagPNetCvL', 
+                       #   # 'Jet3_btagPNetB', 'Jet4_btagPNetCvB', 'Jet4_btagPNetCvL', 
+                       #   # 'FatJet1_ParTPXbbVsQCD', 'FatJet1_ParTPXccVsQCD', 'FatJet1_ParTPXbbXcc',
+                       # ], 
+                        axis=1)
 
             #FOR DEBUGGING WITH EAF Version:
            #  omit_cols = ['isSignal', 'weight','weight_final', 'BDT_score',
